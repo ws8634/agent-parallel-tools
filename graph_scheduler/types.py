@@ -12,7 +12,6 @@ class TaskStatus(Enum):
     SUCCESS = auto()
     FAILED = auto()
     TIMEOUT = auto()
-    SKIPPED = auto()
 
 
 @dataclass
@@ -51,7 +50,6 @@ class SchedulerResult:
     total_tasks: int
     completed_tasks: int
     failed_tasks: int
-    skipped_tasks: int
     timeout_tasks: int
     wave_results: List[WaveExecutionResult]
     task_results: Dict[str, TaskResult]

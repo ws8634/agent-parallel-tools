@@ -46,11 +46,7 @@ class ResultAggregator:
         )
         failed_tasks = sum(
             1 for r in self._task_results.values()
-            if r.status == TaskStatus.FAILED
-        )
-        skipped_tasks = sum(
-            1 for r in self._task_results.values()
-            if r.status == TaskStatus.SKIPPED
+            if r.status in [TaskStatus.FAILED, TaskStatus.TIMEOUT]
         )
         timeout_tasks = sum(
             1 for r in self._task_results.values()
@@ -71,7 +67,6 @@ class ResultAggregator:
             total_tasks=total_tasks,
             completed_tasks=completed_tasks,
             failed_tasks=failed_tasks,
-            skipped_tasks=skipped_tasks,
             timeout_tasks=timeout_tasks,
             wave_results=self._wave_results.copy(),
             task_results=self._task_results.copy(),
@@ -87,7 +82,6 @@ class ResultAggregator:
             "total_tasks": final_result.total_tasks,
             "completed": final_result.completed_tasks,
             "failed": final_result.failed_tasks,
-            "skipped": final_result.skipped_tasks,
             "timeout": final_result.timeout_tasks,
             "total_duration_seconds": final_result.total_duration,
             "wave_count": len(final_result.wave_results),

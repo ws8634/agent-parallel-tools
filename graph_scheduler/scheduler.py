@@ -1,22 +1,26 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from graph_scheduler.aggregator import ResultAggregator
 from graph_scheduler.executor import TaskExecutorWithTimeout, WaveExecutor
 from graph_scheduler.graph_builder import GraphBuilder
 from graph_scheduler.types import SchedulerResult, TaskDefinition, TaskExecutor
 
+OnWaveStartCallback = Callable[[int, List[str]], None]
+
 
 class GraphScheduler:
     def __init__(
         self,
         default_timeout: Optional[float] = None,
+        on_wave_start: Optional[OnWaveStartCallback] = None,
     ):
         self._graph_builder = GraphBuilder()
         self._executors: Dict[str, TaskExecutor] = {}
         self._default_timeout = default_timeout
+        self._on_wave_start = on_wave_start
 
     def add_task(self, task: TaskDefinition, executor: TaskExecutor) -> GraphScheduler:
         self._graph_builder.add_task(task)
@@ -61,6 +65,9 @@ class GraphScheduler:
         aggregator.start()
 
         for wave_index, wave_tasks in enumerate(waves, start=1):
+            if self._on_wave_start:
+                self._on_wave_start(wave_index, wave_tasks)
+            
             wave_result = await wave_executor.execute_wave(
                 wave_number=wave_index,
                 task_names=wave_tasks,

@@ -88,7 +88,7 @@ class TaskExecutorWithTimeout:
             start_time = datetime.now()
             result = TaskResult(
                 task_name=task.name,
-                status=TaskStatus.SKIPPED,
+                status=TaskStatus.FAILED,
                 error=DependencyFailedError(task.name, failed_deps),
                 start_time=start_time,
                 end_time=start_time,

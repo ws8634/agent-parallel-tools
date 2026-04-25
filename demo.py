@@ -56,15 +56,9 @@ def print_wave_info(waves):
     print("=" * 60)
 
 
-def print_execution_start():
-    print("\n" + "=" * 60)
-    print("【开始执行】")
-    print("=" * 60)
-
-
-def print_wave_separator(wave_num):
+def print_wave_separator(wave_num, task_names):
     print(f"\n{'─' * 60}")
-    print(f">>> 进入波次 {wave_num}")
+    print(f">>> 波次 {wave_num}: {', '.join(task_names)}")
     print(f"{'─' * 60}")
 
 
@@ -75,7 +69,6 @@ def print_final_results(result):
     print(f"  总任务数: {result.total_tasks}")
     print(f"  成功: {result.completed_tasks}")
     print(f"  失败: {result.failed_tasks}")
-    print(f"  跳过: {result.skipped_tasks}")
     print(f"  超时: {result.timeout_tasks}")
     print(f"  总耗时: {result.total_duration:.2f} 秒")
     print(f"  执行波次: {len(result.wave_results)}")
@@ -90,7 +83,6 @@ def print_final_results(result):
             status_icon = {
                 TaskStatus.SUCCESS: "✓",
                 TaskStatus.FAILED: "✗",
-                TaskStatus.SKIPPED: "⊘",
                 TaskStatus.TIMEOUT: "⏱",
             }.get(task_res.status, "?")
             print(f"      {status_icon} {task_res.task_name}: {task_res.status.name} (耗时 {task_res.duration:.2f}秒)")
@@ -112,7 +104,7 @@ def print_final_results(result):
     if result.success:
         print("✓ 所有任务执行成功！")
     else:
-        print("✗ 部分任务执行失败或被跳过")
+        print("✗ 部分任务执行失败")
     print("=" * 60)
 
 
@@ -129,7 +121,13 @@ async def main():
     print("  波次 1: task_a 和 task_b 并行执行")
     print("  波次 2: task_c 执行 (需等待 task_a 和 task_b 完成)")
     
-    scheduler = GraphScheduler(default_timeout=10.0)
+    def on_wave_start(wave_num: int, task_names: list):
+        print_wave_separator(wave_num, task_names)
+    
+    scheduler = GraphScheduler(
+        default_timeout=10.0,
+        on_wave_start=on_wave_start,
+    )
     
     task_a_def = TaskDefinition(
         name="task_a",
@@ -159,10 +157,9 @@ async def main():
     waves = scheduler.get_waves()
     print_wave_info(waves)
     
-    print_execution_start()
-    
-    for i, wave_tasks in enumerate(waves, 1):
-        print_wave_separator(i)
+    print("\n" + "=" * 60)
+    print("【开始执行】")
+    print("=" * 60)
     
     result = await scheduler.run()
     

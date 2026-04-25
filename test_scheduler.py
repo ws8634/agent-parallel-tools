@@ -165,7 +165,7 @@ class TestSchedulerExecution(unittest.IsolatedAsyncioTestCase):
         self.assertLess(pos1, pos2)
         self.assertLess(pos2, pos3)
 
-    async def test_dependency_failure_skips_dependent(self):
+    async def test_dependency_failure_causes_dependent_failure(self):
         async def always_fails(name: str, metadata: dict, context: dict):
             raise ValueError("Intentional failure")
         
@@ -179,14 +179,13 @@ class TestSchedulerExecution(unittest.IsolatedAsyncioTestCase):
         result = await scheduler.run()
         
         self.assertEqual(result.total_tasks, 2)
-        self.assertEqual(result.failed_tasks, 1)
-        self.assertEqual(result.skipped_tasks, 1)
+        self.assertEqual(result.failed_tasks, 2)
         
         task1_result = result.task_results["task1"]
         task2_result = result.task_results["task2"]
         
         self.assertEqual(task1_result.status, TaskStatus.FAILED)
-        self.assertEqual(task2_result.status, TaskStatus.SKIPPED)
+        self.assertEqual(task2_result.status, TaskStatus.FAILED)
 
     async def test_multiple_dependencies_all_must_succeed(self):
         async def always_fails(name: str, metadata: dict, context: dict):
@@ -204,11 +203,10 @@ class TestSchedulerExecution(unittest.IsolatedAsyncioTestCase):
         
         self.assertEqual(result.total_tasks, 3)
         self.assertEqual(result.completed_tasks, 1)
-        self.assertEqual(result.failed_tasks, 1)
-        self.assertEqual(result.skipped_tasks, 1)
+        self.assertEqual(result.failed_tasks, 2)
         
         task3_result = result.task_results["task3"]
-        self.assertEqual(task3_result.status, TaskStatus.SKIPPED)
+        self.assertEqual(task3_result.status, TaskStatus.FAILED)
 
     async def test_task_timeout(self):
         async def slow_task(name: str, metadata: dict, context: dict):
